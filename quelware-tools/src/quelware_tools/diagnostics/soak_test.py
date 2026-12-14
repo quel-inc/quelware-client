@@ -770,8 +770,8 @@ async def _measure_delays(  # noqa: PLR0913
             session, drivers, unit_aliases, ids, plan, directives
         )
         if failure is None:
-            failure = _judge_monitors(
-                judge, plan, monitors, results, measures_delay=True
+            failure = await asyncio.to_thread(
+                _judge_monitors, judge, plan, monitors, results, measures_delay=True
             )
         if failure is not None:
             return failure
@@ -1037,7 +1037,9 @@ async def run_soak_test(  # noqa: PLR0913
                     initialize=initialize_each_run,
                 )
                 if failure is None and check_monitor:
-                    failure = _judge_monitors(judge, plan, monitors, results)
+                    failure = await asyncio.to_thread(
+                        _judge_monitors, judge, plan, monitors, results
+                    )
                 report.timings.append(
                     RunTiming(
                         run=run,
