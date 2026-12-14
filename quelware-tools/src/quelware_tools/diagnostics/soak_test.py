@@ -91,7 +91,7 @@ MARKER_TICKS = 4
 HIDDEN_AMPLITUDE = 0.001
 _PROFILE_HALF_HZ = 200e6
 _WAIT_MARGIN_SEC = 10.0
-_SESSION_TTL_MS = 20_000
+_SESSION_TTL_MS = 30_000
 _LEASE_EXTEND_SEC = 5.0
 _CONCURRENT_DISCARDS = 32
 # the version of the timings file's layout, raised when a reader would misread it

@@ -5,6 +5,7 @@
 ### Fixed
 
 - `quel-soak-test --check-monitor` no longer loses its session while it judges a heavy run on many units. It judges what the monitors captured off the event loop, so it keeps extending the session meanwhile; on many units a packed run took longer to judge than the session lasts.
+- `quel-soak-test` opens its session for 30 s, the longest a server allows, rather than 20 s, still extending it every 5 s. Configuring a packed run on many units holds the client's event loop for close to 20 s at a time, so the session came within a few seconds of expiring between two extensions.
 
 ## [0.1.10] - 2026-11-20
 
