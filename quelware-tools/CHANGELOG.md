@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.11] - 2026-12-16
+
 ### Fixed
 
 - `quel-soak-test --check-monitor` no longer loses its session while it judges a heavy run on many units. It judges what the monitors captured off the event loop, so it keeps extending the session meanwhile; on many units a packed run took longer to judge than the session lasts.
