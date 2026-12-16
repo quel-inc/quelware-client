@@ -84,6 +84,18 @@ class AgentContainer:
     def update_unit_version(self, unit_label: UnitLabel, version: UnitVersion):
         self._version[unit_label] = version
 
+    def remove_unit(self, unit_label: UnitLabel) -> None:
+        """Drop every per-unit agent of the unit, and the version read from it."""
+        for agents in (
+            self._health,
+            self._rsrc,
+            self._inst,
+            self._diag,
+            self._worker,
+            self._version,
+        ):
+            agents.pop(unit_label, None)
+
     def unit_version(self, unit_label: UnitLabel) -> UnitVersion | None:
         """The unit's version as read at start, or None when it did not answer."""
         return self._version.get(unit_label)

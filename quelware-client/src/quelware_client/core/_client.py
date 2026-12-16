@@ -158,13 +158,16 @@ class QuelwareClient:
                 self._agent.update_instrument_agent(ul, self._inst_agent_factory(ul))
             if self._diag_agent_factory:
                 self._agent.update_diagnostics_agent(ul, self._diag_agent_factory(ul))
+        for ul in set(self._unit_labels) - set(healthy_labels):
+            self._agent.remove_unit(ul)
         self._unit_labels = healthy_labels
 
     async def rediscover_units(self) -> list[UnitLabel]:
         """Check the units again as on start, and use the ones that pass.
 
-        A unit that went down since is left out, and one that became ready is
-        used. Returns the labels of the units in use, as `list_unit_labels()`.
+        A unit that went down since is left out, with its agents, and one that
+        became ready is used. Returns the labels of the units in use, as
+        `list_unit_labels()`.
         """
         await self.initialize()
         return self.list_unit_labels()

@@ -124,6 +124,29 @@ async def test_rediscover_units_follows_the_status_the_server_holds_now():
 
 
 @pytest.mark.asyncio
+async def test_rediscover_units_drops_the_agents_of_a_unit_it_leaves_out():
+    unit_to_status = {UnitLabel("unit-a"): UnitStatus.ACTIVE}
+    agent = AgentContainer()
+    agent.system_configuration = SystemConfigurationAgentMock(unit_to_status)
+    client = QuelwareClient(
+        agent=agent,
+        resource_agent_factory=lambda _: ResourceAgentMock([]),
+        instrument_agent_factory=lambda _: InstrumentAgentMock(),
+        worker_agent_factory=lambda _: WorkerAgentMock(version=UnitVersion("1.0")),
+    )
+    await client.initialize()
+
+    unit_to_status[UnitLabel("unit-a")] = UnitStatus.UNAVAILABLE
+    await client.rediscover_units()
+
+    with pytest.raises(ValueError):
+        agent.resource(UnitLabel("unit-a"))
+    with pytest.raises(ValueError):
+        agent.instrument(UnitLabel("unit-a"))
+    assert agent.unit_version(UnitLabel("unit-a")) is None
+
+
+@pytest.mark.asyncio
 async def test_list_resources():
     agent = AgentContainer()
     agent.system_configuration = SystemConfigurationAgentMock(
