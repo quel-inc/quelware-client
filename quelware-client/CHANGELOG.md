@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-16
+
 ### Added
 
 - `QuelwareClient.rediscover_units()` checks the units again as the client does when it starts, and returns the units in use. A unit that went down since is left out, and one that became ready is used, without making the client again. The agents of a unit left out are dropped, so a call that names the unit fails at once rather than waiting on it.
