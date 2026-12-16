@@ -13,6 +13,7 @@ from quelware_core.entities.resource import (
 from quelware_core.entities.unit import UnitLabel
 
 from quelware_client.core._agent_container import AgentContainer
+from quelware_client.core.exceptions import UnitUnreachableError
 from quelware_client.core.interfaces.diagnostics_agent import DiagnosticsAgent
 from quelware_client.core.interfaces.health_agent import HealthAgent
 from quelware_client.core.interfaces.instrument_agent import InstrumentAgent
@@ -201,13 +202,21 @@ class QuelwareClient:
         )
 
     async def list_resource_infos(self) -> list[ResourceInfo]:
-        """Return the resource information for every unit, aggregated."""
+        """Return the resource information for every unit, aggregated.
+
+        A unit that cannot be reached is left out with a warning.
+        """
         coros = [
             self._agent.resource(ul).list_resource_infos() for ul in self._unit_labels
         ]
-        results = await asyncio.gather(*coros)
+        results = await asyncio.gather(*coros, return_exceptions=True)
         rsrc_infos: list[ResourceInfo] = []
-        for res in results:
+        for ul, res in zip(self._unit_labels, results, strict=True):
+            if isinstance(res, UnitUnreachableError):
+                logger.warning("Could not list the resources of %s: %s", ul, res)
+                continue
+            if isinstance(res, BaseException):
+                raise res
             rsrc_infos.extend(res)
         return rsrc_infos
 

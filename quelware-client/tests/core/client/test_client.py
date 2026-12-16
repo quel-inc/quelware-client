@@ -13,6 +13,7 @@ from quelware_core.features import known
 
 from quelware_client.core import AgentContainer, QuelwareClient
 from quelware_client.core._session import Session
+from quelware_client.core.exceptions import UnitUnreachableError
 from quelware_client.core.interfaces.worker_agent import UnitVersion
 from quelware_client.core.unit_control import UnitConfiguration, UnitControlSpec
 from quelware_client.testing.instrument_agent_mock import InstrumentAgentMock
@@ -114,6 +115,51 @@ async def test_list_resources():
 
     print(res)
     assert len(res) == 1 + 3
+
+
+class _ResourceAgentRaising(ResourceAgentMock):
+    def __init__(self, exc: Exception):
+        super().__init__([])
+        self._exc = exc
+
+    async def list_resource_infos(self) -> list[ResourceInfo]:
+        raise self._exc
+
+
+async def _client_with_unit_b_raising(exc: Exception) -> QuelwareClient:
+    agent = AgentContainer()
+    agent.system_configuration = SystemConfigurationAgentMock(
+        unit_to_status={
+            UnitLabel("unit-a"): UnitStatus.ACTIVE,
+            UnitLabel("unit-b"): UnitStatus.ACTIVE,
+        }
+    )
+    agents = {
+        UnitLabel("unit-a"): ResourceAgentMock(
+            [ResourceInfo(id=ResourceId("unit-a:p1"), category=ResourceCategory.PORT)]
+        ),
+        UnitLabel("unit-b"): _ResourceAgentRaising(exc),
+    }
+    client = QuelwareClient(agent=agent, resource_agent_factory=agents.__getitem__)
+    await client.initialize()
+    return client
+
+
+@pytest.mark.asyncio
+async def test_list_resources_leaves_out_a_unit_that_cannot_be_reached():
+    client = await _client_with_unit_b_raising(UnitUnreachableError("gone"))
+
+    res = await client.list_resource_infos()
+
+    assert [r.id for r in res] == [ResourceId("unit-a:p1")]
+
+
+@pytest.mark.asyncio
+async def test_list_resources_raises_any_other_failure_of_a_unit():
+    client = await _client_with_unit_b_raising(RuntimeError("broken"))
+
+    with pytest.raises(RuntimeError):
+        await client.list_resource_infos()
 
 
 @pytest.mark.asyncio

@@ -77,8 +77,10 @@ class InvalidUnitStatusError(_ErrorWithUnitLabelsMixin, QuelwareClientError): ..
 
 
 class UnitUnreachableError(_ErrorWithUnitLabelsMixin, QuelwareClientError):
-    """Raised when opening a session fails because the server could not reach a
-    unit, or the unit answered too late. ``unit_labels`` names the unit."""
+    """Raised when a unit cannot be reached, or answers too late.
+
+    ``unit_labels`` names the unit when the server reports which one it is.
+    """
 
 
 class ServiceUnavailableError(QuelwareClientError):

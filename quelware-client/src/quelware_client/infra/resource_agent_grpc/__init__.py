@@ -1,7 +1,10 @@
 from collections.abc import Collection
 
 import quelware_core.pb.quelware.resource.v1 as pb_res
+from grpclib import GRPCError
 from grpclib.client import Channel
+from grpclib.const import Status
+from grpclib.exceptions import StreamTerminatedError
 from quelware_core.entities.instrument import (
     InstrumentDefinition,
     InstrumentInfo,
@@ -16,6 +19,7 @@ from quelware_core.pb_converter.instrument import (
 from quelware_core.pb_converter.port import port_role_from_pb
 from quelware_core.pb_converter.resource import resource_info_from_pb
 
+from quelware_client.core.exceptions import UnitUnreachableError
 from quelware_client.core.interfaces.resource_agent import ResourceAgent
 from quelware_client.infra._grpc_retry import call_with_retry
 from quelware_client.infra._timeouts import CALL_TIMEOUT_SEC
@@ -30,9 +34,16 @@ class ResourceAgentGrpc(ResourceAgent):
 
     async def list_resource_infos(self) -> list[ResourceInfo]:
         req = pb_res.ListResourcesRequest()
-        resp = await call_with_retry(
-            lambda: self._service.list_resources(req), idempotent=True
-        )
+        try:
+            resp = await call_with_retry(
+                lambda: self._service.list_resources(req), idempotent=True
+            )
+        except GRPCError as e:
+            if e.status in (Status.UNAVAILABLE, Status.DEADLINE_EXCEEDED):
+                raise UnitUnreachableError(e.message) from e
+            raise
+        except (StreamTerminatedError, TimeoutError, OSError) as e:
+            raise UnitUnreachableError(repr(e)) from e
         return [resource_info_from_pb(r) for r in resp.resources]
 
     async def deploy_instruments(
