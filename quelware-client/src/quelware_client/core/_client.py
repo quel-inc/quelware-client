@@ -10,7 +10,7 @@ from quelware_core.entities.resource import (
     ResourceInfo,
     extract_unit_label,
 )
-from quelware_core.entities.unit import UnitLabel
+from quelware_core.entities.unit import UnitLabel, UnitStatus
 
 from quelware_client.core._agent_container import AgentContainer
 from quelware_client.core.exceptions import UnitUnreachableError
@@ -58,6 +58,7 @@ class QuelwareClient:
         worker_agent_factory: AgentFactory[WorkerAgent] | None = None,
         close_handlers: list[Callable[[], None]] | None = None,
         skip_lock_check: bool = False,
+        active_units_only: bool = True,
     ):
         """Assemble a client from an agent container and per-unit factories.
 
@@ -78,6 +79,9 @@ class QuelwareClient:
                 channel.
             skip_lock_check: When True, sessions created by this client skip
                 verifying that their resources are locked after opening.
+            active_units_only: When True, initialization uses only the units
+                the server holds as ACTIVE; when False, every unit of the
+                system, whatever its status.
         """
         self._agent = agent
         self._health_agent_factory = health_agent_factory
@@ -88,6 +92,7 @@ class QuelwareClient:
         self._unit_labels: list[UnitLabel] = []
         self._close_handlers = close_handlers or []
         self._skip_lock_check = skip_lock_check
+        self._active_units_only = active_units_only
 
     @property
     def agent(self) -> AgentContainer:
@@ -113,8 +118,10 @@ class QuelwareClient:
     async def initialize(self):
         """Discover the system's units and wire up their agents.
 
-        Lists every unit in the system and, if a health-agent factory was
-        provided, runs a health check on each and keeps only the healthy ones.
+        Lists the units the server holds as ACTIVE (every unit when
+        ``active_units_only`` is False) and, if a health-agent
+        factory was provided, runs a health check on each and keeps only the
+        healthy ones.
         Worker agents are then created for each retained unit, and with them each
         unit's version is read once; a unit that does not answer is taken as old.
         Resource, instrument and diagnostics agents follow, so a factory can build
@@ -122,7 +129,7 @@ class QuelwareClient:
 
         Called automatically by `start()`; you rarely need to call it directly.
         """
-        all_labels = await self._agent.system_configuration.list_units()
+        all_labels = await self._list_units_to_use()
 
         if self._health_agent_factory:
             for ul in all_labels:
@@ -162,6 +169,16 @@ class QuelwareClient:
                 logger.info("%s did not tell its version; taking it as old", ul)
             else:
                 self._agent.update_unit_version(ul, version)
+
+    async def _list_units_to_use(self) -> list[UnitLabel]:
+        conf = self._agent.system_configuration
+        if not self._active_units_only:
+            return await conf.list_units()
+        statuses = await conf.list_unit_statuses()
+        for ul, status in statuses.items():
+            if status is not UnitStatus.ACTIVE:
+                logger.warning("%s is %s, skipping", ul, status.name)
+        return [ul for ul, status in statuses.items() if status is UnitStatus.ACTIVE]
 
     def list_unit_labels(self) -> list[UnitLabel]:
         """Return the labels of the units retained after initialization."""

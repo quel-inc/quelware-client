@@ -59,21 +59,40 @@ async def test_agent_initialization():
 
 
 @pytest.mark.asyncio
-async def test_list_unit_labels():
+@pytest.mark.parametrize(
+    "status", [s for s in UnitStatus if s is not UnitStatus.ACTIVE], ids=str
+)
+async def test_the_client_keeps_only_the_units_the_server_holds_as_active(
+    status: UnitStatus,
+):
     agent = AgentContainer()
-    unit_to_status = {
-        UnitLabel("unit-a"): UnitStatus.ACTIVE,
-        UnitLabel("unit-b"): UnitStatus.ACTIVE,
-        UnitLabel("unit-c"): UnitStatus.RELEASED,
-    }
     agent.system_configuration = SystemConfigurationAgentMock(
-        unit_to_status=unit_to_status
+        unit_to_status={
+            UnitLabel("unit-a"): UnitStatus.ACTIVE,
+            UnitLabel("unit-b"): status,
+        }
     )
     client = QuelwareClient(agent=agent)
+
     await client.initialize()
-    res = client.list_unit_labels()
-    expected = unit_to_status.keys()
-    assert set(res) == expected
+
+    assert client.list_unit_labels() == [UnitLabel("unit-a")]
+
+
+@pytest.mark.asyncio
+async def test_the_client_uses_every_unit_whatever_its_status_when_asked():
+    agent = AgentContainer()
+    agent.system_configuration = SystemConfigurationAgentMock(
+        unit_to_status={
+            UnitLabel("unit-a"): UnitStatus.ACTIVE,
+            UnitLabel("unit-b"): UnitStatus.STANDBY,
+        }
+    )
+    client = QuelwareClient(agent=agent, active_units_only=False)
+
+    await client.initialize()
+
+    assert client.list_unit_labels() == [UnitLabel("unit-a"), UnitLabel("unit-b")]
 
 
 @pytest.mark.asyncio

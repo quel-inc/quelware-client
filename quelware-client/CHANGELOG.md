@@ -7,6 +7,8 @@
 - `Session.wait_for_results()`, `Session.wait_for_result()` and `InstrumentDriver.wait_for_result()` wait up to 10 minutes when no `timeout_sec` is passed, and then raise `TimeoutError`, where they waited without limit before. A unit that stops answering during a run made a wait without `timeout_sec` hang for good, as the client asked the unit again each time a fetch timed out. Pass `timeout_sec=None` to wait without limit.
 - `QuelwareClient.list_resource_infos()` leaves out a unit that cannot be reached, with a warning that names it, and returns the resources of the other units. It raised before, so one unit that went down after the client started made the whole list fail. A unit that cannot be reached is one whose connection fails, that answers too late, or for which the server answers `UNAVAILABLE`; any other failure still raises.
 - `ResourceAgentGrpc.list_resource_infos()` raises `UnitUnreachableError` when the unit cannot be reached.
+- The client uses only the units the server holds as `ACTIVE`. When it starts, it reads each unit's status from the server and leaves out every other unit with a warning that names the unit and its status, before the health check. A unit that is down is left out at once, rather than after the health check's 10 s. A unit that becomes `ACTIVE` after the client starts is used once the client is made again. Pass `active_units_only=False` to `create_quelware_client` or `QuelwareClient` to use every unit, whatever its status, as before.
+- Breaking for a `SystemConfigurationAgent` implemented outside the client: it needs `list_unit_statuses()`, which returns each unit with its status.
 
 ## [0.8.0] - 2026-11-20
 

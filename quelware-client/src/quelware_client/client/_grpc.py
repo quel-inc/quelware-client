@@ -93,6 +93,7 @@ def create_quelware_client(  # noqa: PLR0913
     diagnostics_agent_factory: AgentFactory[DiagnosticsAgent] | None = None,
     worker_agent_factory: AgentFactory[WorkerAgent] | None = None,
     pat: PatProvider | str | None = None,
+    active_units_only: bool = True,
 ) -> QuelwareClient:
     """Create a client connected to a QuEL system over gRPC.
 
@@ -119,6 +120,9 @@ def create_quelware_client(  # noqa: PLR0913
         pat: Personal Access Token used to authenticate. May be the token
             string, a callable returning it, or None to load it from the
             configuration file (``~/.config/quelware-client/pat``).
+        active_units_only: When True, the client uses only the units the
+            server holds as ACTIVE; when False, every unit of the system,
+            whatever its status.
 
     Returns:
         A configured, not-yet-started `QuelwareClient`.
@@ -179,4 +183,5 @@ def create_quelware_client(  # noqa: PLR0913
         diagnostics_agent_factory=diagnostics_agent_factory,
         worker_agent_factory=worker_agent_factory,
         close_handlers=[channel.close],
+        active_units_only=active_units_only,
     )
