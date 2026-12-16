@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `Session.wait_for_results()`, `Session.wait_for_result()` and `InstrumentDriver.wait_for_result()` wait up to 10 minutes when no `timeout_sec` is passed, and then raise `TimeoutError`, where they waited without limit before. A unit that stops answering during a run made a wait without `timeout_sec` hang for good, as the client asked the unit again each time a fetch timed out. Pass `timeout_sec=None` to wait without limit.
+
 ## [0.8.0] - 2026-11-20
 
 ### Added

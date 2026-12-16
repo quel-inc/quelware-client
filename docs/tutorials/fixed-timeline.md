@@ -87,8 +87,9 @@ error instead of a capture that silently lacks the drive.
 If any instrument fails, `wait_for_results()` still waits for all of them, and
 then raises `RunFailedError`. Its `failures` holds the error of each instrument
 that failed, as the unit reported it, and its `results` holds the results of
-the others. Pass a `timeout_sec` a little longer than your run takes, so that a
-run that never ends does not hold you forever.
+the others. It waits up to 10 minutes by default. Pass a `timeout_sec` a little
+longer than your run takes, so that a run that never ends does not hold you
+that long.
 
 See [Triggering](../concepts/triggering.md) for how a run starts, and the ways
 it can fail.

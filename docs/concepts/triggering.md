@@ -109,10 +109,12 @@ except RunFailedError as e:
 raises the unit's error. Nothing has run, so waiting for these instruments
 raises `NotTriggeredError`. You can trigger them again.
 
-**The run does not end.** `wait_for_results()` waits without limit unless you
-pass `timeout_sec`. When the time runs out, it raises `TimeoutError` with the
-instruments that are still running. Always pass `timeout_sec`, a little longer
-than your run takes.
+**The run does not end.** `wait_for_results()` waits up to `timeout_sec`, 10
+minutes unless you pass it. When the time runs out, it raises `TimeoutError`
+with the instruments that are still running. This is also how a wait ends when
+a unit stops answering during the run. Pass `timeout_sec` a little longer than
+your run takes, so that you learn of it sooner; pass `None` to wait without
+limit.
 
 **You configure an instrument after its run.** Calling `driver.apply()` after a
 run means the unit no longer has the result of that run, and waiting for it

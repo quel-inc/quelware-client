@@ -36,6 +36,8 @@ logger = logging.getLogger(__name__)
 _default_count_proposer = FixedOffsetTriggerCountProposer(grid_step=32, offset=0)
 _CLOCK_FREQUENCY_HZ = 312_500_000
 _FALLBACK_MIN_WAIT_MS = 500
+# how long waiting for results lasts unless the caller says otherwise
+RESULT_WAIT_TIMEOUT_SEC = 600.0
 
 
 class Session:
@@ -366,7 +368,7 @@ class Session:
     async def wait_for_results(
         self,
         instrument_ids: Collection[ResourceId],
-        timeout_sec: float | None = None,
+        timeout_sec: float | None = RESULT_WAIT_TIMEOUT_SEC,
     ) -> dict[ResourceId, ResultContainer]:
         """Wait for the result of every one of the instruments of a run.
 
@@ -377,7 +379,8 @@ class Session:
 
         Args:
             instrument_ids: Instruments to wait for.
-            timeout_sec: Bound on the whole wait; ``None`` waits without limit.
+            timeout_sec: Bound on the whole wait, 10 minutes by default;
+                ``None`` waits without limit.
 
         Returns:
             Each instrument's result.
@@ -530,13 +533,17 @@ class Session:
         Raises:
             NotTriggeredError: Immediately, if the instrument was not in the last
                 trigger on its unit.
+            TimeoutError: If the instrument is still running when
+                ``timeout_sec`` runs out.
         """
         self._ensure_triggered([instrument_id])
         agent = self._agent.instrument(extract_unit_label(instrument_id))
         return await agent.fetch_result(self.token, instrument_id)
 
     async def wait_for_result(
-        self, instrument_id: ResourceId, timeout_sec: float | None = None
+        self,
+        instrument_id: ResourceId,
+        timeout_sec: float | None = RESULT_WAIT_TIMEOUT_SEC,
     ) -> ResultContainer:
         """Wait for the result of one instrument.
 
@@ -545,7 +552,8 @@ class Session:
 
         Args:
             instrument_id: Instrument to wait for.
-            timeout_sec: Maximum time to wait; ``None`` waits without limit.
+            timeout_sec: Maximum time to wait, 10 minutes by default; ``None``
+                waits without limit.
 
         Raises:
             NotTriggeredError: Immediately, if the instrument was not in the last

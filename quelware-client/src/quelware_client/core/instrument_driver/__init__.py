@@ -24,6 +24,7 @@ from quelware_core.entities.result import (
 from quelware_core.entities.session import SessionToken
 
 from quelware_client.core import Session
+from quelware_client.core._session import RESULT_WAIT_TIMEOUT_SEC
 from quelware_client.core.interfaces.instrument_agent import InstrumentAgent
 
 logger = logging.getLogger(__name__)
@@ -114,11 +115,12 @@ class InstrumentDriver(Generic[D, C, P]):
         return await self._session.fetch_result(self._id)
 
     async def wait_for_result(
-        self, timeout_sec: float | None = None
+        self, timeout_sec: float | None = RESULT_WAIT_TIMEOUT_SEC
     ) -> ResultContainer:
         """Block until the result is ready, retrying transient fetch timeouts.
 
-        ``timeout_sec`` caps the total client-side wait; ``None`` is unlimited.
+        ``timeout_sec`` caps the total client-side wait, 10 minutes by default;
+        ``None`` is unlimited.
         See `Session.wait_for_result`.
         """
         return await self._session.wait_for_result(self._id, timeout_sec)

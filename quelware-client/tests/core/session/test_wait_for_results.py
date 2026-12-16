@@ -6,6 +6,7 @@ from quelware_core.entities.result import ResultContainer
 from quelware_core.entities.session import SessionToken
 from quelware_core.entities.unit import UnitLabel
 
+import quelware_client.core._session as session_module
 from quelware_client.core import AgentContainer, Session
 from quelware_client.core.exceptions import RunFailedError
 from quelware_client.testing.instrument_agent_mock import InstrumentAgentMock
@@ -86,3 +87,39 @@ async def test_no_instruments_returns_at_once() -> None:
     session = await _triggered(_Agent(), [])
 
     assert await session.wait_for_results([]) == {}
+
+
+@pytest.mark.asyncio
+async def test_a_wait_without_timeout_sec_stops_after_10_minutes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    real_wait = asyncio.wait
+    bounds: list[float | None] = []
+
+    async def wait_shortened(tasks, timeout=None):
+        bounds.append(timeout)
+        return await real_wait(tasks, timeout=0.1)
+
+    monkeypatch.setattr(session_module.asyncio, "wait", wait_shortened)
+    session = await _triggered(_Agent(), [_HANGS])
+
+    with pytest.raises(TimeoutError, match="hangs"):
+        await session.wait_for_results([_HANGS])
+
+    assert bounds == [600.0]
+
+
+@pytest.mark.asyncio
+async def test_one_instrument_is_waited_for_10_minutes_by_default() -> None:
+    bounds: list[float | None] = []
+
+    class _Records(_Agent):
+        async def wait_for_result(self, token, resource_id, timeout_sec):
+            bounds.append(timeout_sec)
+            return ResultContainer()
+
+    session = await _triggered(_Records(), [_OK_A])
+
+    await session.wait_for_result(_OK_A)
+
+    assert bounds == [600.0]
