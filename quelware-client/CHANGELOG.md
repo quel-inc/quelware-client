@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- `QuelwareClient.rediscover_units()` checks the units again as the client does when it starts, and returns the units in use. A unit that went down since is left out, and one that became ready is used, without making the client again.
+
 ### Changed
 
 - `Session.wait_for_results()`, `Session.wait_for_result()` and `InstrumentDriver.wait_for_result()` wait up to 10 minutes when no `timeout_sec` is passed, and then raise `TimeoutError`, where they waited without limit before. A unit that stops answering during a run made a wait without `timeout_sec` hang for good, as the client asked the unit again each time a fetch timed out. Pass `timeout_sec=None` to wait without limit.

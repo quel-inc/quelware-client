@@ -96,6 +96,34 @@ async def test_the_client_uses_every_unit_whatever_its_status_when_asked():
 
 
 @pytest.mark.asyncio
+async def test_rediscover_units_follows_the_status_the_server_holds_now():
+    unit_to_status = {
+        UnitLabel("unit-a"): UnitStatus.ACTIVE,
+        UnitLabel("unit-b"): UnitStatus.STANDBY,
+    }
+    agent = AgentContainer()
+    agent.system_configuration = SystemConfigurationAgentMock(unit_to_status)
+    resources = {
+        ul: ResourceAgentMock(
+            [ResourceInfo(id=ResourceId(f"{ul}:p1"), category=ResourceCategory.PORT)]
+        )
+        for ul in unit_to_status
+    }
+    client = QuelwareClient(agent=agent, resource_agent_factory=resources.__getitem__)
+    await client.initialize()
+
+    unit_to_status[UnitLabel("unit-a")] = UnitStatus.UNAVAILABLE
+    unit_to_status[UnitLabel("unit-b")] = UnitStatus.ACTIVE
+    units = await client.rediscover_units()
+
+    assert units == [UnitLabel("unit-b")]
+    assert client.list_unit_labels() == [UnitLabel("unit-b")]
+    assert [r.id for r in await client.list_resource_infos()] == [
+        ResourceId("unit-b:p1")
+    ]
+
+
+@pytest.mark.asyncio
 async def test_list_resources():
     agent = AgentContainer()
     agent.system_configuration = SystemConfigurationAgentMock(

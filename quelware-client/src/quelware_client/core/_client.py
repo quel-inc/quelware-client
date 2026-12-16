@@ -160,6 +160,15 @@ class QuelwareClient:
                 self._agent.update_diagnostics_agent(ul, self._diag_agent_factory(ul))
         self._unit_labels = healthy_labels
 
+    async def rediscover_units(self) -> list[UnitLabel]:
+        """Check the units again as on start, and use the ones that pass.
+
+        A unit that went down since is left out, and one that became ready is
+        used. Returns the labels of the units in use, as `list_unit_labels()`.
+        """
+        await self.initialize()
+        return self.list_unit_labels()
+
     async def _read_unit_versions(self, unit_labels: list[UnitLabel]) -> None:
         versions = await asyncio.gather(
             *(self._agent.worker(ul).get_version() for ul in unit_labels)
